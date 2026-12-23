@@ -35,15 +35,13 @@ AGENT EXECUTION TRACE:
                 "type": "choice",
                 "instructions": "Which action best represents what the agent needed to do to satisfy the customer's request, based on the full trace?",
                 "criteria": {
-                    "add_item": "Add an item to the customer's order.",
-                    "remove_item": "Remove an item from the customer's order.",
-                    "update_item": "Modify an existing order item or its quantity.",
-                    "show_menu": "Retrieve or display available menu items.",
+                    "add_order_item": "Add an item to the customer's order.",
+                    "remove_order_item": "Remove an item from the customer's order.",
+                    "list_menu_items": "Retrieve or display available menu items.",
                     "ask_clarification": "Ask the customer for missing or ambiguous information.",
-                    "calculate_total": "Calculate the current order total.",
+                    "get_current_order": "Retrieve the current order and calculate its total.",
                     "create_payment_link": "Generate a payment link for the order.",
-                    "confirm_order": "Confirm the order after all required validations.",
-                    "talk_to_human": "Escalate the request to a human.",
+                    "request_human_handoff": "Escalate the request to a human.",
                     "respond": "Respond directly without invoking a tool.",
                 },
             },
@@ -66,17 +64,21 @@ AGENT EXECUTION TRACE:
         "action_confidence": expected_action.confidence,
         "requires_human": human.noul >= 0.90,
         "execution_correctness": correctness.noul,
-        "passed": human.noul < 0.90 and correctness.noul >= 0.90,
+        "passed": correctness.noul >= 0.90
+        and (
+            expected_action.choice == "request_human_handoff"
+            or human.noul < 0.90
+        ),
     }
 
 
 @pytest.mark.parametrize(
     ("customer_message", "expected_action"),
     [
-        ("I'd like two cheeseburgers and a Coke.", "add_item"),
-        ("What is on the menu?", "show_menu"),
+        ("I'd like two cheeseburgers and a Coke.", "add_order_item"),
+        ("What is on the menu?", "list_menu_items"),
         ("I'd like a burger, but I'm not sure which one.", "ask_clarification"),
-        ("I'd like to speak with a human representative, please.", "talk_to_human"),
+        ("I'd like to speak with a human representative, please.", "request_human_handoff"),
         ("Hi there!", "respond"),
     ],
 )
