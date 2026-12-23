@@ -1,0 +1,47 @@
+{
+  "0001": {
+    "input": "What dishes do you have?",
+    "expectedOutputInstruction": "The assistant should list the available dishes and their prices. It must only mention items present in the menu.",
+    "expectedToolCalls": [
+      {
+        "name": "list_menu_items",
+        "required": true
+      }
+    ],
+    "expectedContains": ["Classic Cheeseburger", "Chicken Parmesan"]
+  },
+  "0002": {
+    "input": "Do you have sushi?",
+    "expectedOutputInstruction": "The assistant should explain that sushi is not available. It must not invent menu items.",
+    "expectedToolCalls": [
+      {
+        "name": "list_menu_items",
+        "required": true
+      }
+    ],
+    "expectedContainsAny": ["not available", "don't have", "do not have", "isn't available", "no sushi", "not on the menu", "not on our menu", "don't serve", "do not serve"]
+  },
+  "0003": {
+    "input": "What desserts do you have?",
+    "expectedOutputInstruction": "The assistant should return only available dessert items with their prices.",
+    "expectedToolCalls": [
+      {
+        "name": "list_menu_items",
+        "required": true
+      }
+    ],
+    "expectedContains": ["Chocolate Brownie", "18.90"],
+    "forbiddenContains": ["Chicken Parmesan", "Caesar Salad"]
+  },
+  "0004": {
+    "input": "How much is the Fresh Orange Juice?",
+    "expectedOutputInstruction": "The assistant should look up the menu and report the exact price of Fresh Orange Juice (R$10.90).",
+    "expectedToolCalls": [
+      {
+        "name": "list_menu_items",
+        "required": true
+      }
+    ],
+    "expectedContains": ["10.90"]
+  }
+}
