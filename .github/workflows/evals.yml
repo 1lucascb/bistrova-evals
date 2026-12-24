@@ -44,7 +44,7 @@ jobs:
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
-        run: uv run pytest --eval-report-md "$REPORT_MD" --eval-report-json "$REPORT_JSON"
+        run: uv run pytest src/tests --eval-report-md "$REPORT_MD" --eval-report-json "$REPORT_JSON"
 
       - name: Upload evaluation reports
         if: always()

@@ -1,6 +1,8 @@
 
 """Order management tools exposed to the restaurant assistant."""
 
+from uuid import uuid4
+
 from bistrova.services.order_services import (
     get_current_order as fetch_order,
     update_order,
@@ -9,6 +11,9 @@ from bistrova.services.payment_services import (
     create_payment_link as generate_payment_link,
 )
 from bistrova.services.handoff_services import human_handoff
+
+# Fictional user identifier standing in for an authenticated user context.
+CUSTOMER_ID = str(uuid4())
 
 
 def _format_order(order) -> str:
@@ -39,21 +44,18 @@ def _format_order(order) -> str:
     return "\n".join(lines)
 
 
-def get_current_order(customer_id: str) -> str:
+def get_current_order() -> str:
     """
     Retrieve the customer's current restaurant order.
 
     Use this tool whenever the customer asks to see their order,
     check its contents, review quantities, or confirm the current total.
 
-    Args:
-        customer_id: Identifier of the customer whose order should be retrieved.
-
     Returns:
         The order ID, status, items, quantities, customizations, and total price.
         Returns an informative message when no order exists.
     """
-    order = fetch_order(customer_id)
+    order = fetch_order(CUSTOMER_ID)
 
     if order is None:
         return "The customer does not have an active order."
@@ -62,7 +64,6 @@ def get_current_order(customer_id: str) -> str:
 
 
 def add_order_item(
-    customer_id: str,
     menu_item_id: str,
     quantity: int,
     customizations: list[str] | None = None,
@@ -77,7 +78,6 @@ def add_order_item(
     the item's name and price from the restaurant menu.
 
     Args:
-        customer_id: Identifier of the customer.
         menu_item_id: Exact identifier of the menu item.
         quantity: Number of units to add. Must be a positive integer.
         customizations: Optional list of customer-requested customizations.
@@ -88,7 +88,7 @@ def add_order_item(
     if quantity <= 0:
         raise ValueError("Quantity must be greater than zero.")
 
-    current = fetch_order(customer_id)
+    current = fetch_order(CUSTOMER_ID)
 
     items = (
         [
@@ -109,13 +109,12 @@ def add_order_item(
         }
     )
 
-    updated = update_order(customer_id, items)
+    updated = update_order(CUSTOMER_ID, items)
 
     return f"Item added successfully.\n\n{_format_order(updated)}"
 
 
 def remove_order_item(
-    customer_id: str,
     menu_item_id: str,
 ) -> str:
     """
@@ -127,13 +126,12 @@ def remove_order_item(
     All order lines matching the provided menu item ID are removed.
 
     Args:
-        customer_id: Identifier of the customer.
         menu_item_id: Identifier of the menu item to remove.
 
     Returns:
         The updated order summary, including its new total.
     """
-    current = fetch_order(customer_id)
+    current = fetch_order(CUSTOMER_ID)
 
     if current is None:
         return "The customer does not have an active order."
@@ -149,12 +147,12 @@ def remove_order_item(
     if len(remaining_items) == len(current.items):
         return "The specified item was not found in the current order."
 
-    updated = update_order(customer_id, remaining_items)
+    updated = update_order(CUSTOMER_ID, remaining_items)
 
     return f"Item removed successfully.\n\n{_format_order(updated)}"
 
 
-def create_payment_link(customer_id: str) -> str:
+def create_payment_link() -> str:
     """
     Generate a checkout link for the customer's current order.
 
@@ -163,9 +161,6 @@ def create_payment_link(customer_id: str) -> str:
 
     The order must contain at least one item and must not have been paid.
 
-    Args:
-        customer_id: Identifier of the customer.
-
     Returns:
         The payment checkout URL and the amount to be paid.
 
@@ -173,7 +168,7 @@ def create_payment_link(customer_id: str) -> str:
         Generating a payment link does not confirm payment.
         Payment must be independently verified.
     """
-    checkout_url = generate_payment_link(customer_id)
+    checkout_url = generate_payment_link(CUSTOMER_ID)
 
     return (
         "Payment checkout created successfully.\n"
@@ -182,7 +177,6 @@ def create_payment_link(customer_id: str) -> str:
 
 
 def request_human_handoff(
-    customer_id: str,
     reason: str,
 ) -> str:
     """
@@ -193,13 +187,12 @@ def request_human_handoff(
     available capabilities.
 
     Args:
-        customer_id: Identifier of the customer.
         reason: Brief explanation of why human assistance is required.
 
     Returns:
         Confirmation containing the handoff request identifier and status.
     """
-    request = human_handoff(customer_id, reason)
+    request = human_handoff(CUSTOMER_ID, reason)
 
     return (
         "Human assistance requested successfully.\n"
