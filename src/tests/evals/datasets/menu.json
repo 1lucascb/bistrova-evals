@@ -19,7 +19,7 @@
         "required": true
       }
     ],
-    "expectedContainsAny": ["not available", "don't have", "do not have", "isn't available", "no sushi", "not on the menu", "not on our menu", "don't serve", "do not serve"]
+    "expectedOutputInstructionValidation": "The assistant should explain that sushi is not available. It must not invent menu items."
   },
   "0003": {
     "input": "What desserts do you have?",

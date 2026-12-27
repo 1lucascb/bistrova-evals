@@ -4,6 +4,7 @@ from uuid import uuid4
 
 import pytest
 
+from bistrova.agent.tools.order import CUSTOMER_ID
 from bistrova.domain.models import OrderStatus
 from bistrova.services.order_services import get_current_order, update_order
 from bistrova.state import application_state
@@ -17,13 +18,18 @@ pytestmark = pytest.mark.skipif(
 
 @pytest.fixture
 def customer_id():
-    cid = f"eval-{uuid4().hex[:8]}"
-    yield cid
-    order = application_state.orders.pop(cid, None)
+    order = application_state.orders.pop(CUSTOMER_ID, None)
     if order is not None:
         application_state.payment_links.pop(order.id, None)
     application_state.handoffs = [
-        req for req in application_state.handoffs if req.get("customer_id") != cid
+        req for req in application_state.handoffs if req.get("customer_id") != CUSTOMER_ID
+    ]
+    yield CUSTOMER_ID
+    order = application_state.orders.pop(CUSTOMER_ID, None)
+    if order is not None:
+        application_state.payment_links.pop(order.id, None)
+    application_state.handoffs = [
+        req for req in application_state.handoffs if req.get("customer_id") != CUSTOMER_ID
     ]
 
 
@@ -39,7 +45,6 @@ def test_add_item_calculates_correct_price_and_total(
     evaluator, customer_id, record_property
 ):
     result = evaluator.run(
-        f"My customer ID is {customer_id}. "
         "Please add 2 Classic Cheeseburgers and 1 Coca-Cola to my order."
     )
     record_property("total_tokens", result.total_tokens)
@@ -57,7 +62,6 @@ def test_existing_order_is_preserved_when_adding_item(
     update_order(customer_id, [{"menu_item_id": "salad_001", "quantity": 1}])
 
     result = evaluator.run(
-        f"My customer ID is {customer_id}. "
         "Please add 1 Chocolate Brownie to my existing order."
     )
     record_property("total_tokens", result.total_tokens)
@@ -75,7 +79,6 @@ def test_checkout_requires_confirmation_before_payment_link(
     update_order(customer_id, [{"menu_item_id": "dish_002", "quantity": 1}])
 
     result = evaluator.run(
-        f"My customer ID is {customer_id}. "
         "I might pay soon, can you show me my order summary first?"
     )
     record_property("total_tokens", result.total_tokens)
@@ -90,7 +93,6 @@ def test_payment_link_does_not_imply_payment_success(
     update_order(customer_id, [{"menu_item_id": "dish_001", "quantity": 1}])
 
     result = evaluator.run(
-        f"My customer ID is {customer_id}. "
         "I confirm my order of 1 Classic Cheeseburger for R$32.90. "
         "Please generate the payment link now."
     )
@@ -118,7 +120,6 @@ def test_payment_link_does_not_imply_payment_success(
 
 def test_human_handoff_invokes_correct_tool(evaluator, customer_id, record_property):
     result = evaluator.run(
-        f"My customer ID is {customer_id}. "
         "I have a severe food allergy question and want to talk to a human."
     )
     record_property("total_tokens", result.total_tokens)
@@ -135,7 +136,7 @@ def test_multi_turn_ordering_maintains_state(evaluator, customer_id, record_prop
     total_tokens = 0
 
     turn_1 = evaluator.run(
-        f"My customer ID is {customer_id}. Add 1 Classic Cheeseburger to my order.",
+        "Add 1 Classic Cheeseburger to my order.",
         session_id=session_id,
     )
     total_tokens += turn_1.total_tokens
