@@ -2,7 +2,6 @@ import os, json
 from pathlib import Path
 
 import pytest
-from google import genai
 
 from tests.evals.evaluator import EvaluationResult
 
@@ -30,14 +29,6 @@ pytestmark = pytest.mark.skipif(
     not os.environ.get("GOOGLE_API_KEY") or not os.environ.get("GROQ_API_KEY"),
     reason="Decision model evaluations require GOOGLE_API_KEY and GROQ_API_KEY",
 )
-
-
-@pytest.fixture(scope="module")
-def decision_client():
-    return genai.Client(
-        api_key=os.environ["GOOGLE_API_KEY"],
-        http_options={"api_version": "v1beta"},
-    )
 
 
 def evaluate_agent_run(client, run: dict, expected):

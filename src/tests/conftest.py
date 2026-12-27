@@ -103,6 +103,21 @@ def evaluator(agent):
     return AgentEvaluator(agent)
 
 
+@pytest.fixture(scope="session")
+def decision_client():
+    """Provide a shared Google GenAI client for decision model evaluations."""
+    api_key = os.environ.get("GOOGLE_API_KEY")
+    if not api_key:
+        pytest.skip("Decision model evaluations require GOOGLE_API_KEY")
+
+    from google import genai
+
+    return genai.Client(
+        api_key=api_key,
+        http_options={"api_version": "v1beta"},
+    )
+
+
 @pytest.fixture
 def app_state():
     """Provide isolated application state for each test."""
